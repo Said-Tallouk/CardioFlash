@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CardioFlashe</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f0f13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CardioFlashe">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+</head>
+<body>
+
+  <!-- ────────────────────────────────────────────────
+       SCREEN 1 — Setup
+  ──────────────────────────────────────────────── -->
+  <main id="screen-setup" class="screen active">
+    <div class="screen-inner">
+
+      <header class="app-header">
+        <div class="app-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 42s-18-12-18-24a10 10 0 0120 0 10 10 0 0120 0c0 12-18 24-18 24z"
+                  fill="#e63946" opacity="0.9"/>
+            <polyline points="6,26 12,26 15,20 18,32 21,24 24,28 27,26 42,26"
+                      stroke="#f1faee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <h1>CardioFlashe</h1>
+        <p class="app-subtitle">Mesure cardiaque par PPG</p>
+      </header>
+
+      <div class="card">
+        <label class="field-label" for="participant-id">ID Participant</label>
+        <input
+          type="text"
+          id="participant-id"
+          placeholder="ex : P001"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          inputmode="text"
+        >
+      </div>
+
+      <div class="card">
+        <label class="field-label">Moment de la mesure</label>
+        <div class="session-grid">
+          <label class="session-btn">
+            <input type="radio" name="session" value="morning">
+            <span class="session-inner">
+              <span class="session-icon">🌅</span>
+              <span class="session-text">Matin</span>
+            </span>
+          </label>
+          <label class="session-btn">
+            <input type="radio" name="session" value="noon">
+            <span class="session-inner">
+              <span class="session-icon">☀️</span>
+              <span class="session-text">Midi</span>
+            </span>
+          </label>
+          <label class="session-btn">
+            <input type="radio" name="session" value="evening">
+            <span class="session-inner">
+              <span class="session-icon">🌙</span>
+              <span class="session-text">Soir</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card instruction-card">
+        <h3 class="instruction-title">Comment faire</h3>
+        <ol class="instruction-list">
+          <li>Placez votre doigt <strong>sur le flash et la caméra</strong> arrière</li>
+          <li>Appuyez <strong>légèrement</strong> — ni trop fort ni trop lâche</li>
+          <li>Restez <strong>immobile</strong> pendant 60 secondes</li>
+        </ol>
+        <div class="finger-diagram" aria-hidden="true">
+          <svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg">
+            <!-- Phone back -->
+            <rect x="40" y="5" width="40" height="50" rx="6" fill="#1a1a2e" stroke="#2a2a40" stroke-width="1.5"/>
+            <!-- Camera lens -->
+            <circle cx="60" cy="22" r="7" fill="#0f0f13" stroke="#457b9d" stroke-width="1.5"/>
+            <circle cx="60" cy="22" r="4" fill="#1a2233"/>
+            <!-- Flash -->
+            <rect x="68" y="18" width="7" height="7" rx="1.5" fill="#f4a261" opacity="0.8"/>
+            <!-- Finger -->
+            <ellipse cx="60" cy="45" rx="14" ry="9" fill="#e8a598" opacity="0.9"/>
+            <ellipse cx="60" cy="44" rx="10" ry="6" fill="#d4847a" opacity="0.6"/>
+            <!-- Arrow down -->
+            <line x1="60" y1="2" x2="60" y2="12" stroke="#e63946" stroke-width="1.5" stroke-dasharray="2,2"/>
+            <polygon points="57,10 63,10 60,14" fill="#e63946"/>
+          </svg>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn btn-primary btn-large">
+        Démarrer la mesure
+      </button>
+
+    </div>
+  </main>
+
+  <!-- ────────────────────────────────────────────────
+       SCREEN 2 — Measurement
+  ──────────────────────────────────────────────── -->
+  <main id="screen-measure" class="screen">
+    <div class="screen-inner">
+
+      <div class="measure-header">
+        <span id="phase-label" class="phase-label">Stabilisation…</span>
+        <span id="timer" class="timer-badge">5.0</span>
+      </div>
+
+      <div class="video-wrapper">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="ring-pulse" id="ring-pulse"></div>
+      </div>
+
+      <div id="torch-warning" class="warning-banner hidden">
+        ⚠ Flash non disponible — restez dans une pièce sombre
+      </div>
+
+      <div id="finger-status" class="finger-status finger-warn">
+        Placez votre doigt sur la caméra
+      </div>
+
+      <div class="signal-wrapper">
+        <canvas id="signal-canvas" class="signal-canvas"></canvas>
+      </div>
+
+      <div class="live-stats-row">
+        <div class="live-stat">
+          <span id="bpm-live" class="live-stat-value">--</span>
+          <span class="live-stat-label">BPM</span>
+        </div>
+        <div class="live-stat">
+          <span id="quality-live" class="live-stat-value">--</span>
+          <span class="live-stat-label">Signal</span>
+        </div>
+      </div>
+
+      <div id="processing-overlay" class="processing-overlay hidden">
+        <div class="spinner"></div>
+        <span>Analyse en cours…</span>
+      </div>
+
+      <button id="btn-abort" class="btn btn-ghost btn-sm">Annuler</button>
+
+    </div>
+  </main>
+
+  <!-- ────────────────────────────────────────────────
+       SCREEN 3 — Results
+  ──────────────────────────────────────────────── -->
+  <main id="screen-results" class="screen">
+    <div class="screen-inner">
+
+      <div class="results-header">
+        <div class="results-meta">
+          <span id="res-participant" class="results-pid"></span>
+          <span class="results-sep">·</span>
+          <span id="res-session" class="results-session"></span>
+        </div>
+        <div id="res-datetime" class="results-date"></div>
+      </div>
+
+      <div id="result-error" class="error-card hidden">
+        <span class="error-icon">⚠</span>
+        <span id="result-error-msg"></span>
+        <p class="error-hint">Repositionnez votre doigt et réessayez.</p>
+      </div>
+
+      <div id="results-data">
+        <div class="bpm-display">
+          <span id="res-bpm" class="bpm-value">--</span>
+          <span class="bpm-unit">BPM</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">IBI moyen</span>
+            <span id="res-ibi" class="stat-value">--</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">RMSSD</span>
+            <span id="res-rmssd" class="stat-value">--</span>
+            <span class="stat-hint">HRV</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">SDNN</span>
+            <span id="res-sdnn" class="stat-value">--</span>
+            <span class="stat-hint">HRV</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Qualité</span>
+            <span id="res-quality" class="stat-value">--</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Battements</span>
+            <span id="res-beats" class="stat-value">--</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Durée</span>
+            <span id="res-duration" class="stat-value">--</span>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <p class="chart-label">Signal PPG traité avec pics détectés</p>
+          <canvas id="result-canvas" class="result-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="action-stack">
+        <button id="btn-save" class="btn btn-primary">
+          ☁ Enregistrer sur Firebase
+        </button>
+        <button id="btn-export" class="btn btn-secondary">
+          ↓ Exporter CSV
+        </button>
+        <button id="btn-new" class="btn btn-ghost">
+          + Nouvelle mesure
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="alert" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
